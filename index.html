@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>복자 분실물센터</title>
+<title>복자 분실물센터 🏫</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -20,11 +20,10 @@
                 radial-gradient(circle at 90% 20%, #e6fbf5 0, transparent 40%);
     min-height: 100vh;
   }
-  .wrap { max-width: 520px; margin: 0 auto; padding: 18px 16px 60px; }
+  .wrap { max-width: 520px; margin: 0 auto; padding: 18px 16px 110px; }
   header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; gap: 8px; }
   .logo { font-size: 20px; }
   .logo small { display:block; font-size: 12px; opacity: .6; }
-  .hbtns { display:flex; gap: 6px; }
   .hidden { display: none !important; }
   .card {
     background: var(--card); border: 3px solid var(--line); border-radius: 24px;
@@ -37,6 +36,7 @@
     border: 3px solid var(--line); border-radius: 16px; background: #fffdf7; outline: none;
   }
   input:focus, textarea:focus, select:focus { border-color: var(--pink); }
+  input:disabled { opacity: .6; }
   textarea { resize: vertical; min-height: 80px; }
   button {
     font: inherit; cursor: pointer; border: none; border-radius: 999px;
@@ -50,11 +50,11 @@
   button.full { width: 100%; margin-top: 16px; }
   button:disabled { opacity: .5; }
   .tabs { display: flex; gap: 8px; margin-bottom: 8px; }
-  .tabs button { flex: 1; background: #fff; color: var(--ink); box-shadow: none; border: 3px solid var(--line); }
+  .tabs button { flex: 1; background: #fff; color: var(--ink); box-shadow: none; border: 3px solid var(--line); padding: 10px 8px; font-size: 14px; }
   .tabs button.on { background: var(--yellow); border-color: var(--yellow); }
   .hero { text-align: center; font-size: 64px; margin: 8px 0; }
   .hello { text-align: center; margin-bottom: 14px; }
-  .modes { display: grid; gap: 14px; }
+  .modes { display: grid; gap: 14px; margin-bottom: 8px; }
   .mode {
     text-align: center; padding: 26px 16px; border-radius: 28px; color: var(--ink);
     border: 3px solid var(--line); box-shadow: 0 6px 0 var(--line);
@@ -83,15 +83,28 @@
   .badge.ok { background: #c9f4e8; }
   .empty { text-align: center; opacity: .6; padding: 16px 0; }
   .msg { text-align:center; font-size: 14px; margin-top: 10px; min-height: 18px; color: #d6456b; }
+  .hint { font-size: 13px; margin-top: 6px; min-height: 18px; }
   #toast {
-    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
-    background: var(--ink); color: #fff; padding: 10px 20px; border-radius: 999px; z-index: 10; max-width: 90vw; text-align:center;
+    position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%);
+    background: var(--ink); color: #fff; padding: 10px 20px; border-radius: 999px; z-index: 30; max-width: 90vw; text-align:center;
   }
   .row { display:flex; gap: 8px; align-items:center; }
-  .filters { display: grid; gap: 8px; margin-bottom: 8px; }
-  .filters input, .filters select { padding: 9px 12px; }
-  .chk { display:flex; align-items:center; gap: 6px; margin: 0; font-size: 13px; }
+  .chk { display:flex; align-items:center; gap: 6px; margin: 10px 0 0; font-size: 13px; }
   .chk input { width: auto; }
+  /* 비밀번호 보기 */
+  .pw { position: relative; }
+  .pw input { padding-right: 48px; }
+  .eye {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    background: none; box-shadow: none; color: var(--ink); padding: 6px 8px; font-size: 18px;
+  }
+  .eye:active { transform: translateY(-50%); box-shadow: none; }
+  /* 카테고리 칩 */
+  .chips { display:flex; gap: 6px; overflow-x: auto; padding: 10px 2px 6px; -webkit-overflow-scrolling: touch; }
+  .chip { flex-shrink: 0; background: #fff; color: var(--ink); border: 2px solid var(--line); box-shadow: none; padding: 7px 13px; font-size: 13px; }
+  .chip:active { transform: none; box-shadow: none; }
+  .chip.on { background: var(--yellow); border-color: var(--yellow); }
+  #searchCount { font-size: 13px; opacity: .65; margin-top: 4px; }
   /* 채팅 */
   .chatrow { display:flex; align-items:center; gap: 12px; padding: 12px 4px; border-bottom: 2px dashed var(--line); cursor: pointer; }
   .chatrow:last-child { border-bottom: none; }
@@ -100,23 +113,37 @@
   .chatrow .t b { font-weight: normal; font-size: 16px; display:block; white-space: nowrap; overflow:hidden; text-overflow: ellipsis; }
   .chatrow .t span { font-size: 12px; opacity: .65; }
   .notice { background: #fff3d1; border-radius: 14px; padding: 8px 12px; font-size: 12px; margin-bottom: 10px; }
-  #msgs { height: 52vh; overflow-y: auto; padding: 4px; display:flex; flex-direction: column; gap: 8px; }
+  #msgs { height: 50vh; overflow-y: auto; padding: 4px; display:flex; flex-direction: column; gap: 8px; }
   .bubble { max-width: 78%; padding: 9px 14px; border-radius: 18px; word-break: break-word; font-size: 15px; background: #fff3d1; align-self: flex-start; border-bottom-left-radius: 4px; }
   .bubble.me { align-self: flex-end; background: #ffd6e0; border-bottom-left-radius: 18px; border-bottom-right-radius: 4px; }
   .bubble small { display:block; font-size: 10px; opacity: .55; margin-top: 2px; }
   #sendForm { display:flex; gap: 8px; margin-top: 10px; }
   #sendForm button { padding: 10px 18px; }
+  /* 하단 메뉴 */
+  #nav { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 3px solid var(--line); z-index: 10; }
+  #nav .in { max-width: 520px; margin: 0 auto; display: flex; }
+  #nav button { flex: 1; background: none; color: var(--ink); box-shadow: none; border-radius: 0; padding: 8px 0 10px; font-size: 12px; opacity: .55; }
+  #nav button span { display:block; font-size: 22px; line-height: 1.2; }
+  #nav button.on { opacity: 1; color: var(--pink-d); }
+  #nav button:active { transform: none; box-shadow: none; }
+  /* 튜토리얼 */
+  .overlay { position: fixed; inset: 0; background: rgba(90,74,66,.55); z-index: 40; display:flex; align-items:center; justify-content:center; padding: 20px; }
+  .tut { background: #fff; border: 4px solid var(--line); border-radius: 30px; padding: 26px 22px 20px; max-width: 400px; width: 100%; text-align:center; }
+  .tut .e { font-size: 64px; }
+  .tut h3 { margin: 8px 0; font-size: 21px; font-weight: normal; }
+  .tut p { margin: 0 0 14px; font-size: 15px; line-height: 1.5; min-height: 66px; }
+  .dots { display:flex; justify-content:center; gap: 6px; margin-bottom: 16px; }
+  .dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--line); display:block; }
+  .dots i.on { background: var(--pink-d); }
+  .tutbtns { display:flex; gap: 8px; justify-content: space-between; align-items:center; }
 </style>
 </head>
 <body>
 <div class="wrap">
 
   <header>
-    <div class="logo">🐣 콩콩이 분실물센터<small>우리 학교 잃어버린 물건, 같이 찾아요!</small></div>
-    <div class="hbtns">
-      <button id="btnChats" class="ghost hidden">💬 채팅</button>
-      <button id="btnLogout" class="ghost hidden">로그아웃</button>
-    </div>
+    <div class="logo">복자 분실물센터 🏫<small>우리 학교 잃어버린 물건, 같이 찾아요!</small></div>
+    <button id="btnLogout" class="ghost hidden">로그아웃</button>
   </header>
 
   <section id="setupWarn" class="card hidden">
@@ -135,12 +162,23 @@
       <form id="authForm">
         <div id="nickWrap" class="hidden">
           <label>닉네임 (실명 대신 써요!)</label>
-          <input id="nickname" maxlength="12" placeholder="예: 3학년 콩콩이" />
+          <input id="nickname" maxlength="12" placeholder="예: 복자" />
         </div>
         <label>이메일</label>
-        <input id="email" type="email" required placeholder="example@school.com" autocomplete="email" />
+        <input id="email" type="email" required placeholder="bokja20269999@g.cnees.kr" autocomplete="email" />
         <label>비밀번호 (6자 이상)</label>
-        <input id="password" type="password" required minlength="6" autocomplete="current-password" />
+        <div class="pw">
+          <input id="password" type="password" required minlength="6" autocomplete="current-password" />
+          <button type="button" class="eye" data-eye="password" aria-label="비밀번호 보기">👁</button>
+        </div>
+        <div id="pw2Wrap" class="hidden">
+          <label>비밀번호 확인</label>
+          <div class="pw">
+            <input id="password2" type="password" minlength="6" autocomplete="new-password" />
+            <button type="button" class="eye" data-eye="password2" aria-label="비밀번호 보기">👁</button>
+          </div>
+          <div class="hint" id="authHint"></div>
+        </div>
         <button class="full" id="authSubmit" type="submit">로그인 ✨</button>
         <div class="msg" id="authMsg"></div>
       </form>
@@ -160,6 +198,7 @@
         <span class="sub">주운 물건 올리고 주인 찾아주기</span>
       </button>
     </div>
+    <button class="ghost full" data-goto-search="found">🔍 물건 찾기 (카테고리·검색)</button>
   </section>
 
   <!-- 잃어버린 사람 모드 -->
@@ -190,9 +229,9 @@
       <div id="myLostList"></div>
     </div>
     <div class="card">
-      <h2>🔎 누군가 주운 물건들</h2>
-      <div id="foundBar"></div>
+      <h2>🔎 최근 주운 물건</h2>
       <div id="foundFeed"></div>
+      <button class="ghost full" data-goto-search="found">🔍 주운 물건 전부 찾아보기</button>
     </div>
   </section>
 
@@ -222,19 +261,34 @@
       <div id="myFoundList"></div>
     </div>
     <div class="card">
-      <h2>😭 주인을 찾는 물건들</h2>
-      <div id="lostBar"></div>
+      <h2>😭 최근 주인을 찾는 물건</h2>
       <div id="lostFeed"></div>
+      <button class="ghost full" data-goto-search="lost">🔍 주인 찾는 물건 전부 보기</button>
     </div>
+  </section>
+
+  <!-- 🔍 찾기 -->
+  <section id="screenSearch" class="hidden">
+    <div class="card">
+      <h2>🔍 물건 찾기</h2>
+      <div class="tabs">
+        <button type="button" data-stype="found">🤲 주운 물건<br><small>(내 물건 찾기)</small></button>
+        <button type="button" data-stype="lost">😭 주인 찾는 물건<br><small>(주인 찾아주기)</small></button>
+      </div>
+      <input data-filter="search" data-f="q" placeholder="🔍 이름, 장소, 특징으로 검색" />
+      <div class="chips" id="chips"></div>
+      <label class="chk"><input type="checkbox" data-filter="search" data-f="res" /> 찾은 물건도 보기</label>
+      <div id="searchCount"></div>
+    </div>
+    <div class="card"><div id="searchResults"></div></div>
   </section>
 
   <!-- 채팅 목록 -->
   <section id="screenChats" class="hidden">
-    <div class="row" style="margin-bottom:12px">
-      <button class="ghost" data-back="screenMode">← 홈으로</button>
-      <b>💬 내 채팅</b>
+    <div class="card">
+      <h2>💬 내 채팅</h2>
+      <div id="chatList"></div>
     </div>
-    <div class="card"><div id="chatList"></div></div>
   </section>
 
   <!-- 채팅방 -->
@@ -244,7 +298,7 @@
       <b id="chatTitle" style="min-width:0"></b>
     </div>
     <div class="card">
-      <div class="notice">🔒 전화번호·집 주소 같은 개인정보는 보내지 마세요. 물건은 선생님이나 교무실 앞에서 전달하는 걸 추천해요!</div>
+      <div class="notice">🔒 전화번호, 집 주소 같은 개인정보는 보내지 마세요.</div>
       <div id="msgs"></div>
       <form id="sendForm">
         <input id="msgInput" maxlength="500" placeholder="메시지를 입력하세요" autocomplete="off" required />
@@ -253,17 +307,86 @@
     </div>
   </section>
 
+  <!-- 👤 프로필 -->
+  <section id="screenProfile" class="hidden">
+    <div class="card">
+      <h2>👤 내 프로필</h2>
+      <form id="nickForm">
+        <label>이메일</label>
+        <input id="profEmail" disabled />
+        <label>닉네임</label>
+        <input id="profNick" maxlength="12" required />
+        <button class="full" type="submit" id="nickSubmit">닉네임 저장 💾</button>
+      </form>
+    </div>
+    <div class="card">
+      <h2>🔒 비밀번호 변경</h2>
+      <form id="pwForm">
+        <label>새 비밀번호 (6자 이상)</label>
+        <div class="pw">
+          <input id="newPw" type="password" minlength="6" required autocomplete="new-password" />
+          <button type="button" class="eye" data-eye="newPw" aria-label="비밀번호 보기">👁</button>
+        </div>
+        <label>새 비밀번호 확인</label>
+        <div class="pw">
+          <input id="newPw2" type="password" minlength="6" required autocomplete="new-password" />
+          <button type="button" class="eye" data-eye="newPw2" aria-label="비밀번호 보기">👁</button>
+        </div>
+        <div class="hint" id="pwHint"></div>
+        <button class="full mint" type="submit" id="pwSubmit">비밀번호 바꾸기 🔑</button>
+      </form>
+    </div>
+    <div class="card">
+      <h2>🌈 도움말</h2>
+      <button class="ghost full" id="btnTutorial" style="margin-top:0">📖 미니 튜토리얼 다시 보기</button>
+      <button class="ghost full" id="btnLogout2">로그아웃</button>
+    </div>
+  </section>
+
 </div>
+
+<!-- 하단 메뉴 -->
+<nav id="nav" class="hidden"><div class="in">
+  <button data-nav="home"><span>🏠</span>홈</button>
+  <button data-nav="search"><span>🔍</span>찾기</button>
+  <button data-nav="chats"><span>💬</span>채팅</button>
+  <button data-nav="profile"><span>👤</span>내 정보</button>
+</div></nav>
+
+<!-- 미니 튜토리얼 -->
+<div id="tutorial" class="overlay hidden">
+  <div class="tut">
+    <div class="e" id="tutEmoji"></div>
+    <h3 id="tutTitle"></h3>
+    <p id="tutDesc"></p>
+    <div class="dots" id="tutDots"></div>
+    <div class="tutbtns">
+      <button class="ghost" id="tutSkip">건너뛰기</button>
+      <div class="row">
+        <button class="ghost" id="tutPrev">이전</button>
+        <button id="tutNext">다음</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="hidden"></div>
 
 <script>
   // ▼▼▼ 여기를 내 Supabase 프로젝트 값으로 바꿔주세요 (Project Settings → API) ▼▼▼
   const SUPABASE_URL = 'https://ijkdtxvfjdzcbdcxtvyb.supabase.co';
   const SUPABASE_ANON_KEY = 'sb_publishable_F2YMXlOHoDgB_mRj3a0gJA_6s4iwiD9';
-  // ▲▲▲ anon(public) 키만 넣으세요. service_role 키는 절대 넣으면 안 돼요! ▲▲▲
+  // ▲▲▲ Publishable(anon) 키만 넣으세요. Secret 키는 절대 넣으면 안 돼요! ▲▲▲
 
   const BUCKET = 'item-photos';
-  const CATS = ['👛 지갑/카드', '📱 전자기기', '🎒 가방', '👕 옷', '✏️ 학용품', '🥤 텀블러/물병', '🔑 열쇠', '🧸 기타'];
+  const CATS = ['👛 지갑/카드', '📱 전자기기', '🎒 가방', '👕 옷', '✏️ 학용품', '🥤 텀블러/물병', '🧸 기타'];
+  const TUT = [
+    { e: '🐣', t: '콩콩이 분실물센터에 어서 와요!', d: '우리 학교에서 잃어버린 물건과 주운 물건을 함께 찾는 곳이에요. 1분이면 사용법을 알 수 있어요!' },
+    { e: '😭', t: '물건을 잃어버렸다면', d: '"잃어버렸어요" 모드에서 제품명, 설명, 평소 사진, 짐작 가는 장소를 등록하세요. 누가 주웠는지도 바로 볼 수 있어요.' },
+    { e: '🤲', t: '물건을 주웠다면', d: '"주웠어요" 모드에서 사진, 습득 날짜, 장소를 올려주세요. 주인이 금방 찾아갈 거예요.' },
+    { e: '🔍', t: '아래 메뉴에서 쉽게 찾기', d: '"찾기" 탭에서 카테고리와 검색어로 원하는 물건만 골라볼 수 있어요. 이름, 장소, 특징 모두 검색돼요.' },
+    { e: '💬', t: '채팅하고 "찾았어요!" 누르기', d: '물건 카드의 "채팅하기"로 대화해요. 개인정보는 보내지 말고, 물건은 선생님 앞에서 전달하세요. 찾았다면 ✅ 버튼을 꼭 눌러주세요!' }
+  ];
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -273,44 +396,54 @@
   let user = null;
   let signupMode = false;
   const cache = { lost: [], found: [] };
-  const filters = { found: { q: '', cat: '', res: false }, lost: { q: '', cat: '', res: false } };
-  const itemMap = {};          // 'lost:<id>' -> row
-  const chatMap = {};          // chat id -> row
+  const filters = { search: { type: 'found', q: '', cat: '', res: false } };
+  const itemMap = {};
+  const chatMap = {};
   let currentChat = null, chatChannel = null, shownMsgIds = new Set();
 
-  const screens = ['screenAuth', 'screenMode', 'screenLost', 'screenFound', 'screenChats', 'screenChat'];
+  const screens = ['screenAuth', 'screenMode', 'screenLost', 'screenFound', 'screenSearch', 'screenChats', 'screenChat', 'screenProfile'];
+  const NAV = { screenMode: 'home', screenLost: 'home', screenFound: 'home', screenSearch: 'search', screenChats: 'chats', screenChat: 'chats', screenProfile: 'profile' };
   function show(id) {
     screens.forEach(s => $(s).classList.toggle('hidden', s !== id));
     const loggedIn = id !== 'screenAuth';
     $('btnLogout').classList.toggle('hidden', !loggedIn);
-    $('btnChats').classList.toggle('hidden', !loggedIn);
+    $('nav').classList.toggle('hidden', !loggedIn);
+    document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.nav === NAV[id]));
     if (id !== 'screenChat') leaveRoom();
+    window.scrollTo(0, 0);
   }
   function toast(msg) {
     const t = $('toast'); t.textContent = msg; t.classList.remove('hidden');
-    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.add('hidden'), 2400);
+    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.add('hidden'), 2600);
   }
   const nick = () => user?.user_metadata?.nickname || '익명의 콩콩이';
+  function setHello() { $('helloText').innerHTML = `안녕, <b>${esc(nick())}</b>! 🐣<br>오늘은 어떤 일로 왔어?`; }
 
-  // ---------- 카테고리 셀렉트 / 필터바 ----------
+  // ---------- 셀렉트 / 칩 ----------
   const catOpts = CATS.map(c => `<option value="${c}">${c}</option>`).join('');
   $('lostCat').innerHTML = '<option value="" disabled selected>카테고리 선택</option>' + catOpts;
   $('foundCat').innerHTML = '<option value="" disabled selected>카테고리 선택</option>' + catOpts;
-  function filterBar(key) {
-    return `<div class="filters">
-      <input data-filter="${key}" data-f="q" placeholder="🔍 검색 (이름, 장소, 특징)" />
-      <select data-filter="${key}" data-f="cat"><option value="">전체 카테고리</option>${catOpts}</select>
-      <label class="chk"><input type="checkbox" data-filter="${key}" data-f="res" /> 찾은 물건도 보기</label>
-    </div>`;
-  }
-  $('foundBar').innerHTML = filterBar('found');
-  $('lostBar').innerHTML = filterBar('lost');
-  document.addEventListener('input', (e) => {
-    const el = e.target; if (!el.dataset?.filter) return;
-    const f = filters[el.dataset.filter];
-    f[el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value.trim().toLowerCase();
-    renderAll();
+  $('chips').innerHTML = ['전체', ...CATS].map(c => `<button type="button" class="chip" data-chip="${c === '전체' ? '' : c}">${c}</button>`).join('');
+
+  // ---------- 비밀번호 보기 / 일치 확인 ----------
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-eye]'); if (!b) return;
+    const i = $(b.dataset.eye), reveal = i.type === 'password';
+    i.type = reveal ? 'text' : 'password';
+    b.textContent = reveal ? '🙈' : '👁';
   });
+  function bindMatch(a, b, h) {
+    const f = () => {
+      const v2 = $(b).value;
+      if (!v2) { $(h).textContent = ''; return; }
+      const ok = $(a).value === v2;
+      $(h).textContent = ok ? '✅ 비밀번호가 일치해요' : '❌ 비밀번호가 달라요';
+      $(h).style.color = ok ? '#3fb399' : '#d6456b';
+    };
+    $(a).addEventListener('input', f); $(b).addEventListener('input', f);
+  }
+  bindMatch('password', 'password2', 'authHint');
+  bindMatch('newPw', 'newPw2', 'pwHint');
 
   // ---------- 인증 ----------
   function setSignup(on) {
@@ -318,6 +451,8 @@
     $('tabLogin').classList.toggle('on', !on);
     $('tabSignup').classList.toggle('on', on);
     $('nickWrap').classList.toggle('hidden', !on);
+    $('pw2Wrap').classList.toggle('hidden', !on);
+    $('password2').required = on;
     $('authSubmit').textContent = on ? '가입하기 🎉' : '로그인 ✨';
     $('password').autocomplete = on ? 'new-password' : 'current-password';
     $('authMsg').textContent = '';
@@ -332,6 +467,7 @@
     $('authSubmit').disabled = true;
     try {
       if (signupMode) {
+        if (password !== $('password2').value) throw new Error('비밀번호가 서로 달라요 🥲 다시 확인해주세요!');
         const nickname = $('nickname').value.trim() || '익명의 콩콩이';
         const { data, error } = await sb.auth.signUp({ email, password, options: { data: { nickname } } });
         if (error) throw error;
@@ -346,24 +482,32 @@
     } finally { $('authSubmit').disabled = false; }
   });
 
-  $('btnLogout').onclick = () => sb.auth.signOut();
-  $('btnChats').onclick = () => { show('screenChats'); loadChats(); };
+  const logout = () => sb.auth.signOut();
+  $('btnLogout').onclick = logout;
+  $('btnLogout2').onclick = logout;
 
   sb.auth.onAuthStateChange((_evt, session) => {
     const prev = user;
     user = session?.user ?? null;
     if (user && (!prev || prev.id !== user.id)) {
-      $('helloText').innerHTML = `안녕, <b>${esc(nick())}</b>! 🐣<br>오늘은 어떤 일로 왔어?`;
-      show('screenMode');
+      setHello(); show('screenMode');
+      try { if (!localStorage.getItem('lf_tut_' + user.id)) openTut(); } catch (e) {}
     } else if (!user) show('screenAuth');
   });
 
-  // ---------- 모드 / 뒤로가기 ----------
+  // ---------- 하단 메뉴 / 이동 ----------
+  document.querySelectorAll('#nav button').forEach(b => b.onclick = () => {
+    const n = b.dataset.nav;
+    if (n === 'home') show('screenMode');
+    else if (n === 'search') openSearch();
+    else if (n === 'chats') { show('screenChats'); loadChats(); }
+    else if (n === 'profile') openProfile();
+  });
   document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
-    if (b.dataset.mode === 'lost') { show('screenLost'); loadItems(); }
-    else { show('screenFound'); loadItems(); }
+    show(b.dataset.mode === 'lost' ? 'screenLost' : 'screenFound'); loadItems();
   });
   document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => show(b.dataset.back));
+  document.querySelectorAll('[data-goto-search]').forEach(b => b.onclick = () => openSearch(b.dataset.gotoSearch));
 
   // ---------- 사진 ----------
   function bindPreview(inputId, imgId) {
@@ -413,8 +557,7 @@
     }
     return `<div class="item ${done ? 'done' : ''}">${img}<div class="info">${body}<div class="btns">${btns}</div></div></div>`;
   }
-
-  function matches(it, type, f) {
+  function matches(it, f) {
     if (!f.res && it.status === 'resolved') return false;
     if (f.cat && it.category !== f.cat) return false;
     if (f.q) {
@@ -423,15 +566,25 @@
     }
     return true;
   }
-  function renderList(el, rows, type) {
-    el.innerHTML = rows.length ? rows.map(r => itemHTML(r, type)).join('') : '<div class="empty">아직 아무것도 없어요 🍃</div>';
+  function renderList(el, rows, type, emptyMsg) {
+    el.innerHTML = rows.length ? rows.map(r => itemHTML(r, type)).join('') : `<div class="empty">${emptyMsg || '아직 아무것도 없어요 🍃'}</div>`;
+  }
+  function renderSearch() {
+    const f = filters.search, type = f.type;
+    document.querySelectorAll('[data-stype]').forEach(b => b.classList.toggle('on', b.dataset.stype === type));
+    document.querySelectorAll('#chips .chip').forEach(b => b.classList.toggle('on', b.dataset.chip === f.cat));
+    const rows = cache[type].filter(r => matches(r, f));
+    $('searchCount').textContent = `${rows.length}개의 물건을 찾았어요`;
+    renderList($('searchResults'), rows, type, '조건에 맞는 물건이 없어요 🍃<br>다른 검색어나 카테고리로 찾아보세요!');
   }
   function renderAll() {
     const { lost, found } = cache;
+    const open = (r) => r.status !== 'resolved';
     renderList($('myLostList'), lost.filter(r => r.user_id === user.id), 'lost');
     renderList($('myFoundList'), found.filter(r => r.user_id === user.id), 'found');
-    renderList($('foundFeed'), found.filter(r => matches(r, 'found', filters.found)), 'found');
-    renderList($('lostFeed'), lost.filter(r => matches(r, 'lost', filters.lost)), 'lost');
+    renderList($('foundFeed'), found.filter(open).slice(0, 5), 'found');
+    renderList($('lostFeed'), lost.filter(open).slice(0, 5), 'lost');
+    renderSearch();
   }
   async function fetchRows(table) {
     const { data, error } = await sb.from(table).select('*').order('created_at', { ascending: false }).limit(200);
@@ -442,6 +595,23 @@
     const [lost, found] = await Promise.all([fetchRows('lost_items'), fetchRows('found_items')]);
     cache.lost = lost; cache.found = found; renderAll();
   }
+
+  // ---------- 🔍 찾기 화면 ----------
+  function openSearch(type) {
+    if (type) filters.search.type = type;
+    show('screenSearch'); renderSearch(); loadItems();
+  }
+  document.addEventListener('input', (e) => {
+    const el = e.target; if (el.dataset?.filter !== 'search') return;
+    filters.search[el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value.trim().toLowerCase();
+    renderSearch();
+  });
+  document.addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-chip]');
+    if (chip) { filters.search.cat = chip.dataset.chip; renderSearch(); }
+    const tab = e.target.closest('[data-stype]');
+    if (tab) { filters.search.type = tab.dataset.stype; renderSearch(); }
+  });
 
   // ---------- 목록 버튼 (찾았어요 / 삭제 / 채팅) ----------
   document.addEventListener('click', async (e) => {
@@ -508,7 +678,69 @@
     finally { btn.disabled = false; }
   });
 
-  // ---------- 채팅 ----------
+  // ---------- 👤 프로필 ----------
+  function openProfile() {
+    $('profEmail').value = user.email || '';
+    $('profNick').value = user.user_metadata?.nickname || '';
+    ['newPw', 'newPw2'].forEach(i => { $(i).value = ''; $(i).type = 'password'; });
+    document.querySelectorAll('#screenProfile .eye').forEach(b => b.textContent = '👁');
+    $('pwHint').textContent = '';
+    show('screenProfile');
+  }
+  $('nickForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const nickname = $('profNick').value.trim();
+    if (!nickname) return toast('닉네임을 입력해주세요!');
+    const btn = $('nickSubmit'); btn.disabled = true;
+    try {
+      const { data, error } = await sb.auth.updateUser({ data: { nickname } });
+      if (error) throw error;
+      user = data.user; setHello();
+      // 내가 올린 글의 닉네임도 같이 바꿔요 (실패해도 괜찮아요)
+      await Promise.all([
+        sb.from('lost_items').update({ nickname }).eq('user_id', user.id),
+        sb.from('found_items').update({ nickname }).eq('user_id', user.id)
+      ]);
+      toast('닉네임을 바꿨어요 🎉');
+    } catch (err) { toast(err.message); }
+    finally { btn.disabled = false; }
+  });
+  $('pwForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const p1 = $('newPw').value, p2 = $('newPw2').value;
+    if (p1.length < 6) return toast('비밀번호는 6자 이상이어야 해요!');
+    if (p1 !== p2) return toast('비밀번호가 서로 달라요 🥲');
+    const btn = $('pwSubmit'); btn.disabled = true;
+    try {
+      const { error } = await sb.auth.updateUser({ password: p1 });
+      if (error) throw error;
+      $('newPw').value = ''; $('newPw2').value = ''; $('pwHint').textContent = '';
+      toast('비밀번호를 바꿨어요 🔑');
+    } catch (err) {
+      toast(/same/i.test(err.message) ? '지금 비밀번호와 다른 비밀번호를 써주세요!' : err.message);
+    } finally { btn.disabled = false; }
+  });
+
+  // ---------- 📖 튜토리얼 ----------
+  let tutStep = 0;
+  function renderTut() {
+    const s = TUT[tutStep];
+    $('tutEmoji').textContent = s.e; $('tutTitle').textContent = s.t; $('tutDesc').textContent = s.d;
+    $('tutDots').innerHTML = TUT.map((_, i) => `<i class="${i === tutStep ? 'on' : ''}"></i>`).join('');
+    $('tutPrev').classList.toggle('hidden', tutStep === 0);
+    $('tutNext').textContent = tutStep === TUT.length - 1 ? '시작하기 🚀' : '다음';
+  }
+  function openTut() { tutStep = 0; renderTut(); $('tutorial').classList.remove('hidden'); }
+  function closeTut() {
+    $('tutorial').classList.add('hidden');
+    try { if (user) localStorage.setItem('lf_tut_' + user.id, '1'); } catch (e) {}
+  }
+  $('tutNext').onclick = () => { if (tutStep >= TUT.length - 1) closeTut(); else { tutStep++; renderTut(); } };
+  $('tutPrev').onclick = () => { if (tutStep > 0) { tutStep--; renderTut(); } };
+  $('tutSkip').onclick = closeTut;
+  $('btnTutorial').onclick = openTut;
+
+  // ---------- 💬 채팅 ----------
   async function openChatForItem(type, it) {
     let { data: chat, error } = await sb.from('chats').select('*')
       .eq('item_type', type).eq('item_id', it.id).eq('other_id', user.id).maybeSingle();
@@ -533,8 +765,7 @@
     if (!data.length) { el.innerHTML = '<div class="empty">아직 채팅이 없어요 💬<br>물건 카드의 "채팅하기"를 눌러보세요!</div>'; return; }
     el.innerHTML = data.map(c => {
       chatMap[c.id] = c;
-      const iOwn = c.owner_id === user.id;
-      const who = iOwn ? c.other_nickname : c.owner_nickname;
+      const who = c.owner_id === user.id ? c.other_nickname : c.owner_nickname;
       return `<div class="chatrow" data-chat="${c.id}">
         <div class="ico">${c.item_type === 'lost' ? '😭' : '🤲'}</div>
         <div class="t"><b>${esc(c.item_title)}</b><span>${esc(who)}님과의 대화 · ${fmt(c.last_message_at)}</span></div>
@@ -557,6 +788,7 @@
     box.insertAdjacentHTML('beforeend', bubbleHTML(m));
     box.scrollTop = box.scrollHeight;
   }
+  function clearEmpty() { const em = $('msgs').querySelector('.empty'); if (em) em.remove(); }
   async function openRoom(chat) {
     show('screenChat');
     currentChat = chat; shownMsgIds = new Set();
@@ -572,7 +804,6 @@
         (p) => { clearEmpty(); addMsg(p.new); })
       .subscribe();
   }
-  function clearEmpty() { const em = $('msgs').querySelector('.empty'); if (em) em.remove(); }
   function leaveRoom() {
     if (chatChannel) { sb.removeChannel(chatChannel); chatChannel = null; }
     currentChat = null;
