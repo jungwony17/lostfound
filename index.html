@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>복자 분실물센터</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --bg: #fff8e7; --card: #ffffff; --ink: #5a4a42;
+    --pink: #ff9eb5; --pink-d: #ff7a9a; --mint: #8fe3cf; --mint-d: #5fcfb4;
+    --yellow: #ffe08a; --line: #f3e3c3;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: 'Jua', sans-serif; color: var(--ink);
+    background: var(--bg) radial-gradient(circle at 10% 10%, #ffeef3 0, transparent 40%),
+                radial-gradient(circle at 90% 20%, #e6fbf5 0, transparent 40%);
+    min-height: 100vh;
+  }
+  .wrap { max-width: 520px; margin: 0 auto; padding: 18px 16px 60px; }
+  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; gap: 8px; }
+  .logo { font-size: 20px; }
+  .logo small { display:block; font-size: 12px; opacity: .6; }
+  .hbtns { display:flex; gap: 6px; }
+  .hidden { display: none !important; }
+  .card {
+    background: var(--card); border: 3px solid var(--line); border-radius: 24px;
+    padding: 18px; margin-bottom: 16px; box-shadow: 0 6px 0 var(--line);
+  }
+  h2 { margin: 0 0 12px; font-size: 20px; }
+  label { display:block; margin: 12px 0 4px; font-size: 15px; }
+  input, textarea, select {
+    width: 100%; padding: 12px 14px; font: inherit; color: inherit;
+    border: 3px solid var(--line); border-radius: 16px; background: #fffdf7; outline: none;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--pink); }
+  textarea { resize: vertical; min-height: 80px; }
+  button {
+    font: inherit; cursor: pointer; border: none; border-radius: 999px;
+    padding: 12px 20px; color: #fff; background: var(--pink-d);
+    box-shadow: 0 4px 0 #e0587c; transition: transform .1s;
+  }
+  button:active { transform: translateY(3px); box-shadow: 0 1px 0 #e0587c; }
+  button.mint { background: var(--mint-d); box-shadow: 0 4px 0 #3fb399; }
+  button.mint:active { box-shadow: 0 1px 0 #3fb399; }
+  button.ghost { background: transparent; color: var(--ink); box-shadow: none; border: 2px solid var(--line); padding: 8px 14px; }
+  button.full { width: 100%; margin-top: 16px; }
+  button:disabled { opacity: .5; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 8px; }
+  .tabs button { flex: 1; background: #fff; color: var(--ink); box-shadow: none; border: 3px solid var(--line); }
+  .tabs button.on { background: var(--yellow); border-color: var(--yellow); }
+  .hero { text-align: center; font-size: 64px; margin: 8px 0; }
+  .hello { text-align: center; margin-bottom: 14px; }
+  .modes { display: grid; gap: 14px; }
+  .mode {
+    text-align: center; padding: 26px 16px; border-radius: 28px; color: var(--ink);
+    border: 3px solid var(--line); box-shadow: 0 6px 0 var(--line);
+  }
+  .mode.lost { background: #ffe3ea; } .mode.found { background: #dcf8f0; }
+  .mode .big { font-size: 52px; display:block; }
+  .mode b { font-size: 22px; font-weight: normal; }
+  .mode span.sub { display:block; font-size: 14px; opacity: .7; margin-top: 4px; }
+  .preview { width: 100%; max-height: 220px; object-fit: cover; border-radius: 16px; margin-top: 8px; border: 3px solid var(--line); }
+  .item { display: flex; gap: 12px; padding: 12px 0; border-bottom: 2px dashed var(--line); }
+  .item:last-child { border-bottom: none; }
+  .item.done { opacity: .6; }
+  .item img, .item .noimg {
+    width: 84px; height: 84px; border-radius: 16px; object-fit: cover; flex-shrink: 0;
+    background: #fff3d1; display:flex; align-items:center; justify-content:center; font-size: 34px;
+    border: 3px solid var(--line);
+  }
+  .item .info { flex: 1; min-width: 0; font-size: 14px; }
+  .item .info b { font-size: 17px; font-weight: normal; }
+  .item .meta { opacity: .65; font-size: 12px; margin-top: 4px; }
+  .item .desc { margin: 2px 0; word-break: break-word; }
+  .btns { display:flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .btns button { font-size: 12px; padding: 6px 12px; box-shadow: none; }
+  .btns button.ghost { padding: 4px 10px; }
+  .badge { display:inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #fff0c2; margin-right: 4px; vertical-align: middle; }
+  .badge.ok { background: #c9f4e8; }
+  .empty { text-align: center; opacity: .6; padding: 16px 0; }
+  .msg { text-align:center; font-size: 14px; margin-top: 10px; min-height: 18px; color: #d6456b; }
+  #toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+    background: var(--ink); color: #fff; padding: 10px 20px; border-radius: 999px; z-index: 10; max-width: 90vw; text-align:center;
+  }
+  .row { display:flex; gap: 8px; align-items:center; }
+  .filters { display: grid; gap: 8px; margin-bottom: 8px; }
+  .filters input, .filters select { padding: 9px 12px; }
+  .chk { display:flex; align-items:center; gap: 6px; margin: 0; font-size: 13px; }
+  .chk input { width: auto; }
+  /* 채팅 */
+  .chatrow { display:flex; align-items:center; gap: 12px; padding: 12px 4px; border-bottom: 2px dashed var(--line); cursor: pointer; }
+  .chatrow:last-child { border-bottom: none; }
+  .chatrow .ico { font-size: 30px; }
+  .chatrow .t { flex:1; min-width:0; }
+  .chatrow .t b { font-weight: normal; font-size: 16px; display:block; white-space: nowrap; overflow:hidden; text-overflow: ellipsis; }
+  .chatrow .t span { font-size: 12px; opacity: .65; }
+  .notice { background: #fff3d1; border-radius: 14px; padding: 8px 12px; font-size: 12px; margin-bottom: 10px; }
+  #msgs { height: 52vh; overflow-y: auto; padding: 4px; display:flex; flex-direction: column; gap: 8px; }
+  .bubble { max-width: 78%; padding: 9px 14px; border-radius: 18px; word-break: break-word; font-size: 15px; background: #fff3d1; align-self: flex-start; border-bottom-left-radius: 4px; }
+  .bubble.me { align-self: flex-end; background: #ffd6e0; border-bottom-left-radius: 18px; border-bottom-right-radius: 4px; }
+  .bubble small { display:block; font-size: 10px; opacity: .55; margin-top: 2px; }
+  #sendForm { display:flex; gap: 8px; margin-top: 10px; }
+  #sendForm button { padding: 10px 18px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="logo">🐣 콩콩이 분실물센터<small>우리 학교 잃어버린 물건, 같이 찾아요!</small></div>
+    <div class="hbtns">
+      <button id="btnChats" class="ghost hidden">💬 채팅</button>
+      <button id="btnLogout" class="ghost hidden">로그아웃</button>
+    </div>
+  </header>
+
+  <section id="setupWarn" class="card hidden">
+    <h2>⚙️ 설정이 필요해요</h2>
+    <p><code>index.html</code> 맨 아래 <b>SUPABASE_URL</b> 과 <b>SUPABASE_ANON_KEY</b> 를 내 프로젝트 값으로 바꿔주세요.</p>
+  </section>
+
+  <!-- 로그인 / 회원가입 -->
+  <section id="screenAuth" class="hidden">
+    <div class="hero">🐥</div>
+    <div class="card">
+      <div class="tabs">
+        <button id="tabLogin" class="on">로그인</button>
+        <button id="tabSignup">회원가입</button>
+      </div>
+      <form id="authForm">
+        <div id="nickWrap" class="hidden">
+          <label>닉네임 (실명 대신 써요!)</label>
+          <input id="nickname" maxlength="12" placeholder="예: 3학년 콩콩이" />
+        </div>
+        <label>이메일</label>
+        <input id="email" type="email" required placeholder="example@school.com" autocomplete="email" />
+        <label>비밀번호 (6자 이상)</label>
+        <input id="password" type="password" required minlength="6" autocomplete="current-password" />
+        <button class="full" id="authSubmit" type="submit">로그인 ✨</button>
+        <div class="msg" id="authMsg"></div>
+      </form>
+    </div>
+  </section>
+
+  <!-- 모드 선택 -->
+  <section id="screenMode" class="hidden">
+    <div class="hello" id="helloText"></div>
+    <div class="modes">
+      <button class="mode lost" data-mode="lost">
+        <span class="big">😭</span><b>잃어버렸어요</b>
+        <span class="sub">내 물건 등록하고 주운 물건 둘러보기</span>
+      </button>
+      <button class="mode found" data-mode="found">
+        <span class="big">🤲</span><b>주웠어요</b>
+        <span class="sub">주운 물건 올리고 주인 찾아주기</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- 잃어버린 사람 모드 -->
+  <section id="screenLost" class="hidden">
+    <div class="row" style="margin-bottom:12px">
+      <button class="ghost" data-back="screenMode">← 모드 바꾸기</button>
+      <b>😭 잃어버렸어요 모드</b>
+    </div>
+    <div class="card">
+      <h2>📝 잃어버린 물건 등록</h2>
+      <form id="lostForm">
+        <label>제품명 *</label>
+        <input id="lostName" required maxlength="40" placeholder="예: 파란색 보온 텀블러" />
+        <label>카테고리 *</label>
+        <select id="lostCat" required></select>
+        <label>상세 설명</label>
+        <textarea id="lostDesc" placeholder="색깔, 스티커, 이름표, 흠집 등 특징을 알려주세요"></textarea>
+        <label>평소 사진 (있다면!)</label>
+        <input id="lostPhoto" type="file" accept="image/*" />
+        <img id="lostPreview" class="preview hidden" alt="" />
+        <label>짐작 가는 장소</label>
+        <input id="lostPlace" maxlength="60" placeholder="예: 2층 과학실, 급식실 앞" />
+        <button class="full" type="submit" id="lostSubmit">등록하기 🍀</button>
+      </form>
+    </div>
+    <div class="card">
+      <h2>🙋 내가 등록한 물건</h2>
+      <div id="myLostList"></div>
+    </div>
+    <div class="card">
+      <h2>🔎 누군가 주운 물건들</h2>
+      <div id="foundBar"></div>
+      <div id="foundFeed"></div>
+    </div>
+  </section>
+
+  <!-- 주운 사람 모드 -->
+  <section id="screenFound" class="hidden">
+    <div class="row" style="margin-bottom:12px">
+      <button class="ghost" data-back="screenMode">← 모드 바꾸기</button>
+      <b>🤲 주웠어요 모드</b>
+    </div>
+    <div class="card">
+      <h2>📸 주운 물건 등록</h2>
+      <form id="foundForm">
+        <label>사진 *</label>
+        <input id="foundPhoto" type="file" accept="image/*" required />
+        <img id="foundPreview" class="preview hidden" alt="" />
+        <label>카테고리 *</label>
+        <select id="foundCat" required></select>
+        <label>습득 날짜 *</label>
+        <input id="foundDate" type="date" required />
+        <label>주운 장소 *</label>
+        <input id="foundPlace" required maxlength="60" placeholder="예: 운동장 벤치 옆" />
+        <button class="full mint" type="submit" id="foundSubmit">등록하기 🌼</button>
+      </form>
+    </div>
+    <div class="card">
+      <h2>🙋 내가 올린 습득물</h2>
+      <div id="myFoundList"></div>
+    </div>
+    <div class="card">
+      <h2>😭 주인을 찾는 물건들</h2>
+      <div id="lostBar"></div>
+      <div id="lostFeed"></div>
+    </div>
+  </section>
+
+  <!-- 채팅 목록 -->
+  <section id="screenChats" class="hidden">
+    <div class="row" style="margin-bottom:12px">
+      <button class="ghost" data-back="screenMode">← 홈으로</button>
+      <b>💬 내 채팅</b>
+    </div>
+    <div class="card"><div id="chatList"></div></div>
+  </section>
+
+  <!-- 채팅방 -->
+  <section id="screenChat" class="hidden">
+    <div class="row" style="margin-bottom:12px">
+      <button class="ghost" id="chatBack">← 목록</button>
+      <b id="chatTitle" style="min-width:0"></b>
+    </div>
+    <div class="card">
+      <div class="notice">🔒 전화번호·집 주소 같은 개인정보는 보내지 마세요. 물건은 선생님이나 교무실 앞에서 전달하는 걸 추천해요!</div>
+      <div id="msgs"></div>
+      <form id="sendForm">
+        <input id="msgInput" maxlength="500" placeholder="메시지를 입력하세요" autocomplete="off" required />
+        <button type="submit">전송</button>
+      </form>
+    </div>
+  </section>
+
+</div>
+<div id="toast" class="hidden"></div>
+
+<script>
+  // ▼▼▼ 여기를 내 Supabase 프로젝트 값으로 바꿔주세요 (Project Settings → API) ▼▼▼
+  const SUPABASE_URL = 'https://ijkdtxvfjdzcbdcxtvyb.supabase.co/rest/v1/';
+  const SUPABASE_ANON_KEY = 'sb_publishable_F2YMXlOHoDgB_mRj3a0gJA_6s4iwiD9';
+  // ▲▲▲ anon(public) 키만 넣으세요. service_role 키는 절대 넣으면 안 돼요! ▲▲▲
+
+  const BUCKET = 'item-photos';
+  const CATS = ['👛 지갑/카드', '📱 전자기기', '🎒 가방', '👕 옷', '✏️ 학용품', '🥤 텀블러/물병', '🔑 열쇠', '🧸 기타'];
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  if (SUPABASE_URL.startsWith('YOUR_')) $('setupWarn').classList.remove('hidden');
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  let user = null;
+  let signupMode = false;
+  const cache = { lost: [], found: [] };
+  const filters = { found: { q: '', cat: '', res: false }, lost: { q: '', cat: '', res: false } };
+  const itemMap = {};          // 'lost:<id>' -> row
+  const chatMap = {};          // chat id -> row
+  let currentChat = null, chatChannel = null, shownMsgIds = new Set();
+
+  const screens = ['screenAuth', 'screenMode', 'screenLost', 'screenFound', 'screenChats', 'screenChat'];
+  function show(id) {
+    screens.forEach(s => $(s).classList.toggle('hidden', s !== id));
+    const loggedIn = id !== 'screenAuth';
+    $('btnLogout').classList.toggle('hidden', !loggedIn);
+    $('btnChats').classList.toggle('hidden', !loggedIn);
+    if (id !== 'screenChat') leaveRoom();
+  }
+  function toast(msg) {
+    const t = $('toast'); t.textContent = msg; t.classList.remove('hidden');
+    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.add('hidden'), 2400);
+  }
+  const nick = () => user?.user_metadata?.nickname || '익명의 콩콩이';
+
+  // ---------- 카테고리 셀렉트 / 필터바 ----------
+  const catOpts = CATS.map(c => `<option value="${c}">${c}</option>`).join('');
+  $('lostCat').innerHTML = '<option value="" disabled selected>카테고리 선택</option>' + catOpts;
+  $('foundCat').innerHTML = '<option value="" disabled selected>카테고리 선택</option>' + catOpts;
+  function filterBar(key) {
+    return `<div class="filters">
+      <input data-filter="${key}" data-f="q" placeholder="🔍 검색 (이름, 장소, 특징)" />
+      <select data-filter="${key}" data-f="cat"><option value="">전체 카테고리</option>${catOpts}</select>
+      <label class="chk"><input type="checkbox" data-filter="${key}" data-f="res" /> 찾은 물건도 보기</label>
+    </div>`;
+  }
+  $('foundBar').innerHTML = filterBar('found');
+  $('lostBar').innerHTML = filterBar('lost');
+  document.addEventListener('input', (e) => {
+    const el = e.target; if (!el.dataset?.filter) return;
+    const f = filters[el.dataset.filter];
+    f[el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value.trim().toLowerCase();
+    renderAll();
+  });
+
+  // ---------- 인증 ----------
+  function setSignup(on) {
+    signupMode = on;
+    $('tabLogin').classList.toggle('on', !on);
+    $('tabSignup').classList.toggle('on', on);
+    $('nickWrap').classList.toggle('hidden', !on);
+    $('authSubmit').textContent = on ? '가입하기 🎉' : '로그인 ✨';
+    $('password').autocomplete = on ? 'new-password' : 'current-password';
+    $('authMsg').textContent = '';
+  }
+  $('tabLogin').onclick = () => setSignup(false);
+  $('tabSignup').onclick = () => setSignup(true);
+
+  $('authForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = $('email').value.trim(), password = $('password').value;
+    const msg = $('authMsg'); msg.textContent = '';
+    $('authSubmit').disabled = true;
+    try {
+      if (signupMode) {
+        const nickname = $('nickname').value.trim() || '익명의 콩콩이';
+        const { data, error } = await sb.auth.signUp({ email, password, options: { data: { nickname } } });
+        if (error) throw error;
+        if (!data.session) { msg.style.color = '#3fb399'; msg.textContent = '가입 완료! 이메일 인증 후 로그인해주세요 💌'; setSignup(false); }
+      } else {
+        const { error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+      }
+    } catch (err) {
+      msg.style.color = '#d6456b';
+      msg.textContent = err.message.includes('Invalid login') ? '이메일 또는 비밀번호가 맞지 않아요 🥲' : err.message;
+    } finally { $('authSubmit').disabled = false; }
+  });
+
+  $('btnLogout').onclick = () => sb.auth.signOut();
+  $('btnChats').onclick = () => { show('screenChats'); loadChats(); };
+
+  sb.auth.onAuthStateChange((_evt, session) => {
+    const prev = user;
+    user = session?.user ?? null;
+    if (user && (!prev || prev.id !== user.id)) {
+      $('helloText').innerHTML = `안녕, <b>${esc(nick())}</b>! 🐣<br>오늘은 어떤 일로 왔어?`;
+      show('screenMode');
+    } else if (!user) show('screenAuth');
+  });
+
+  // ---------- 모드 / 뒤로가기 ----------
+  document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
+    if (b.dataset.mode === 'lost') { show('screenLost'); loadItems(); }
+    else { show('screenFound'); loadItems(); }
+  });
+  document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => show(b.dataset.back));
+
+  // ---------- 사진 ----------
+  function bindPreview(inputId, imgId) {
+    $(inputId).addEventListener('change', () => {
+      const f = $(inputId).files[0], img = $(imgId);
+      if (!f) return img.classList.add('hidden');
+      img.src = URL.createObjectURL(f); img.classList.remove('hidden');
+    });
+  }
+  bindPreview('lostPhoto', 'lostPreview');
+  bindPreview('foundPhoto', 'foundPreview');
+
+  async function uploadPhoto(file) {
+    if (!file) return null;
+    if (file.size > 5 * 1024 * 1024) throw new Error('사진은 5MB 이하만 올릴 수 있어요 📷');
+    const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const path = `${user.id}/${Date.now()}.${ext}`;
+    const { error } = await sb.storage.from(BUCKET).upload(path, file, { contentType: file.type });
+    if (error) throw error;
+    return sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+  }
+
+  // ---------- 목록 렌더링 ----------
+  const fmt = (d) => new Date(d).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' });
+  const fmtTime = (d) => new Date(d).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false });
+
+  function itemHTML(it, type) {
+    itemMap[`${type}:${it.id}`] = it;
+    const done = it.status === 'resolved';
+    const mine = it.user_id === user.id;
+    const img = it.photo_url ? `<img src="${esc(it.photo_url)}" alt="" loading="lazy" />` : `<div class="noimg">${type === 'lost' ? '🎒' : '📦'}</div>`;
+    const badges = `<span class="badge">${esc(it.category)}</span>${done ? '<span class="badge ok">✅ 찾았어요!</span>' : ''}`;
+    const body = type === 'lost'
+      ? `${badges}<br><b>${esc(it.name)}</b><div class="desc">${esc(it.description)}</div>
+         <div class="meta">📍 ${esc(it.location_guess || '장소 미정')} · ${esc(it.nickname)} · ${fmt(it.created_at)}</div>`
+      : `${badges}<br><b>📍 ${esc(it.location)}</b>
+         <div class="meta">🗓 ${fmt(it.found_date)} 습득 · ${esc(it.nickname)}</div>`;
+    let btns = '';
+    const k = `data-type="${type}" data-id="${it.id}"`;
+    if (mine) {
+      btns = done
+        ? `<button class="ghost" data-act="reopen" ${k}>↩️ 다시 찾는 중</button>`
+        : `<button class="mint" data-act="resolve" ${k}>${type === 'lost' ? '✅ 찾았어요!' : '✅ 주인 찾았어요'}</button>`;
+      btns += `<button class="ghost" data-act="delete" ${k}>🗑 삭제</button>`;
+    } else if (!done) {
+      btns = `<button data-act="chat" ${k}>💬 채팅하기</button>`;
+    }
+    return `<div class="item ${done ? 'done' : ''}">${img}<div class="info">${body}<div class="btns">${btns}</div></div></div>`;
+  }
+
+  function matches(it, type, f) {
+    if (!f.res && it.status === 'resolved') return false;
+    if (f.cat && it.category !== f.cat) return false;
+    if (f.q) {
+      const hay = [it.category, it.name, it.description, it.location_guess, it.location].join(' ').toLowerCase();
+      if (!hay.includes(f.q)) return false;
+    }
+    return true;
+  }
+  function renderList(el, rows, type) {
+    el.innerHTML = rows.length ? rows.map(r => itemHTML(r, type)).join('') : '<div class="empty">아직 아무것도 없어요 🍃</div>';
+  }
+  function renderAll() {
+    const { lost, found } = cache;
+    renderList($('myLostList'), lost.filter(r => r.user_id === user.id), 'lost');
+    renderList($('myFoundList'), found.filter(r => r.user_id === user.id), 'found');
+    renderList($('foundFeed'), found.filter(r => matches(r, 'found', filters.found)), 'found');
+    renderList($('lostFeed'), lost.filter(r => matches(r, 'lost', filters.lost)), 'lost');
+  }
+  async function fetchRows(table) {
+    const { data, error } = await sb.from(table).select('*').order('created_at', { ascending: false }).limit(200);
+    if (error) { toast('불러오기 실패: ' + error.message); return []; }
+    return data;
+  }
+  async function loadItems() {
+    const [lost, found] = await Promise.all([fetchRows('lost_items'), fetchRows('found_items')]);
+    cache.lost = lost; cache.found = found; renderAll();
+  }
+
+  // ---------- 목록 버튼 (찾았어요 / 삭제 / 채팅) ----------
+  document.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-act]');
+    if (!btn) return;
+    const { act, type, id } = btn.dataset;
+    const it = itemMap[`${type}:${id}`];
+    const table = type === 'lost' ? 'lost_items' : 'found_items';
+    btn.disabled = true;
+    try {
+      if (act === 'resolve' || act === 'reopen') {
+        const resolved = act === 'resolve';
+        const { error } = await sb.from(table).update({ status: resolved ? 'resolved' : 'open', resolved_at: resolved ? new Date().toISOString() : null }).eq('id', id);
+        if (error) throw error;
+        toast(resolved ? '다행이다! 찾아서 기뻐요 🎉' : '다시 찾는 중으로 바꿨어요 🔎');
+        await loadItems();
+      } else if (act === 'delete') {
+        if (!confirm('정말 삭제할까요? 🥺')) return;
+        const { error } = await sb.from(table).delete().eq('id', id);
+        if (error) throw error;
+        const p = it?.photo_url?.split(`/${BUCKET}/`)[1];
+        if (p) await sb.storage.from(BUCKET).remove([p]);
+        toast('삭제했어요 ✨'); await loadItems();
+      } else if (act === 'chat') {
+        await openChatForItem(type, it);
+      }
+    } catch (err) { toast(err.message); }
+    finally { btn.disabled = false; }
+  });
+
+  // ---------- 물건 등록 ----------
+  $('lostForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = $('lostSubmit'); btn.disabled = true;
+    try {
+      const photo_url = await uploadPhoto($('lostPhoto').files[0]);
+      const { error } = await sb.from('lost_items').insert({
+        nickname: nick(), category: $('lostCat').value,
+        name: $('lostName').value.trim(), description: $('lostDesc').value.trim(),
+        photo_url, location_guess: $('lostPlace').value.trim()
+      });
+      if (error) throw error;
+      e.target.reset(); $('lostPreview').classList.add('hidden');
+      toast('등록 완료! 꼭 찾길 바라요 🍀'); loadItems();
+    } catch (err) { toast(err.message); }
+    finally { btn.disabled = false; }
+  });
+
+  const today = new Date().toISOString().slice(0, 10);
+  $('foundDate').value = today; $('foundDate').max = today;
+  $('foundForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = $('foundSubmit'); btn.disabled = true;
+    try {
+      const photo_url = await uploadPhoto($('foundPhoto').files[0]);
+      const { error } = await sb.from('found_items').insert({
+        nickname: nick(), category: $('foundCat').value, photo_url,
+        found_date: $('foundDate').value, location: $('foundPlace').value.trim()
+      });
+      if (error) throw error;
+      e.target.reset(); $('foundDate').value = today; $('foundPreview').classList.add('hidden');
+      toast('고마워요! 주인이 곧 찾아갈 거예요 🌼'); loadItems();
+    } catch (err) { toast(err.message); }
+    finally { btn.disabled = false; }
+  });
+
+  // ---------- 채팅 ----------
+  async function openChatForItem(type, it) {
+    let { data: chat, error } = await sb.from('chats').select('*')
+      .eq('item_type', type).eq('item_id', it.id).eq('other_id', user.id).maybeSingle();
+    if (error) throw error;
+    if (!chat) {
+      const title = type === 'lost' ? it.name : `${it.category} 습득물 (${it.location})`;
+      const res = await sb.from('chats').insert({
+        item_type: type, item_id: it.id, owner_id: it.user_id,
+        owner_nickname: it.nickname, other_nickname: nick(), item_title: title
+      }).select().single();
+      if (res.error) throw res.error;
+      chat = res.data;
+    }
+    chatMap[chat.id] = chat;
+    openRoom(chat);
+  }
+
+  async function loadChats() {
+    const el = $('chatList');
+    const { data, error } = await sb.from('chats').select('*').order('last_message_at', { ascending: false });
+    if (error) { el.innerHTML = ''; return toast(error.message); }
+    if (!data.length) { el.innerHTML = '<div class="empty">아직 채팅이 없어요 💬<br>물건 카드의 "채팅하기"를 눌러보세요!</div>'; return; }
+    el.innerHTML = data.map(c => {
+      chatMap[c.id] = c;
+      const iOwn = c.owner_id === user.id;
+      const who = iOwn ? c.other_nickname : c.owner_nickname;
+      return `<div class="chatrow" data-chat="${c.id}">
+        <div class="ico">${c.item_type === 'lost' ? '😭' : '🤲'}</div>
+        <div class="t"><b>${esc(c.item_title)}</b><span>${esc(who)}님과의 대화 · ${fmt(c.last_message_at)}</span></div>
+      </div>`;
+    }).join('');
+  }
+  $('chatList').addEventListener('click', (e) => {
+    const row = e.target.closest('[data-chat]'); if (row) openRoom(chatMap[row.dataset.chat]);
+  });
+  $('chatBack').onclick = () => { show('screenChats'); loadChats(); };
+
+  function bubbleHTML(m) {
+    const me = m.sender_id === user.id;
+    return `<div class="bubble ${me ? 'me' : ''}">${esc(m.body)}<small>${fmtTime(m.created_at)}</small></div>`;
+  }
+  function addMsg(m) {
+    if (shownMsgIds.has(m.id)) return;
+    shownMsgIds.add(m.id);
+    const box = $('msgs');
+    box.insertAdjacentHTML('beforeend', bubbleHTML(m));
+    box.scrollTop = box.scrollHeight;
+  }
+  async function openRoom(chat) {
+    show('screenChat');
+    currentChat = chat; shownMsgIds = new Set();
+    const who = chat.owner_id === user.id ? chat.other_nickname : chat.owner_nickname;
+    $('chatTitle').textContent = `${chat.item_title} · ${who}`;
+    $('msgs').innerHTML = '';
+    const { data, error } = await sb.from('messages').select('*').eq('chat_id', chat.id).order('created_at').limit(300);
+    if (error) return toast(error.message);
+    if (!data.length) $('msgs').innerHTML = '<div class="empty">첫 인사를 건네볼까요? 👋</div>';
+    else data.forEach(addMsg);
+    chatChannel = sb.channel('room-' + chat.id)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `chat_id=eq.${chat.id}` },
+        (p) => { clearEmpty(); addMsg(p.new); })
+      .subscribe();
+  }
+  function clearEmpty() { const em = $('msgs').querySelector('.empty'); if (em) em.remove(); }
+  function leaveRoom() {
+    if (chatChannel) { sb.removeChannel(chatChannel); chatChannel = null; }
+    currentChat = null;
+  }
+  $('sendForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const body = $('msgInput').value.trim();
+    if (!body || !currentChat) return;
+    $('msgInput').value = '';
+    const { data, error } = await sb.from('messages').insert({ chat_id: currentChat.id, body }).select().single();
+    if (error) { $('msgInput').value = body; return toast('전송 실패: ' + error.message); }
+    clearEmpty(); addMsg(data);
+  });
+</script>
+</body>
+</html>
