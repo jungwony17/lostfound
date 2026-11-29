@@ -247,8 +247,12 @@
         <label>사진 *</label>
         <input id="foundPhoto" type="file" accept="image/*" required />
         <img id="foundPreview" class="preview hidden" alt="" />
+        <label>물건 이름 *</label>
+        <input id="foundName" required maxlength="40" placeholder="예: 검은색 에어팟 케이스" />
         <label>카테고리 *</label>
         <select id="foundCat" required></select>
+        <label>상세 설명</label>
+        <textarea id="foundDesc" placeholder="색깔, 브랜드, 눈에 띄는 특징을 알려주세요"></textarea>
         <label>습득 날짜 *</label>
         <input id="foundDate" type="date" required />
         <label>주운 장소 *</label>
@@ -381,9 +385,9 @@
   const BUCKET = 'item-photos';
   const CATS = ['👛 지갑/카드', '📱 전자기기', '🎒 가방', '👕 옷', '✏️ 학용품', '🥤 텀블러/물병', '🧸 기타'];
   const TUT = [
-    { e: '🐣', t: '콩콩이 분실물센터에 어서 와요!', d: '우리 학교에서 잃어버린 물건과 주운 물건을 함께 찾는 곳이에요. 1분이면 사용법을 알 수 있어요!' },
+    { e: '🐣', t: '복자 분실물센터에 어서 와요!', d: '우리 학교에서 잃어버린 물건과 주운 물건을 함께 찾는 곳이에요. 1분이면 사용법을 알 수 있어요!' },
     { e: '😭', t: '물건을 잃어버렸다면', d: '"잃어버렸어요" 모드에서 제품명, 설명, 평소 사진, 짐작 가는 장소를 등록하세요. 누가 주웠는지도 바로 볼 수 있어요.' },
-    { e: '🤲', t: '물건을 주웠다면', d: '"주웠어요" 모드에서 사진, 습득 날짜, 장소를 올려주세요. 주인이 금방 찾아갈 거예요.' },
+    { e: '🤲', t: '물건을 주웠다면', d: '"주웠어요" 모드에서 사진, 물건 이름, 습득 날짜, 장소를 올려주세요. 주인이 금방 찾아갈 거예요.' },
     { e: '🔍', t: '아래 메뉴에서 쉽게 찾기', d: '"찾기" 탭에서 카테고리와 검색어로 원하는 물건만 골라볼 수 있어요. 이름, 장소, 특징 모두 검색돼요.' },
     { e: '💬', t: '채팅하고 "찾았어요!" 누르기', d: '물건 카드의 "채팅하기"로 대화해요. 개인정보는 보내지 말고, 물건은 선생님 앞에서 전달하세요. 찾았다면 ✅ 버튼을 꼭 눌러주세요!' }
   ];
@@ -416,7 +420,7 @@
     const t = $('toast'); t.textContent = msg; t.classList.remove('hidden');
     clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.add('hidden'), 2600);
   }
-  const nick = () => user?.user_metadata?.nickname || '익명의 콩콩이';
+  const nick = () => user?.user_metadata?.nickname || '익명의 복자';
   function setHello() { $('helloText').innerHTML = `안녕, <b>${esc(nick())}</b>! 🐣<br>오늘은 어떤 일로 왔어?`; }
 
   // ---------- 셀렉트 / 칩 ----------
@@ -468,7 +472,7 @@
     try {
       if (signupMode) {
         if (password !== $('password2').value) throw new Error('비밀번호가 서로 달라요 🥲 다시 확인해주세요!');
-        const nickname = $('nickname').value.trim() || '익명의 콩콩이';
+        const nickname = $('nickname').value.trim() || '익명의 복자';
         const { data, error } = await sb.auth.signUp({ email, password, options: { data: { nickname } } });
         if (error) throw error;
         if (!data.session) { msg.style.color = '#3fb399'; msg.textContent = '가입 완료! 이메일 인증 후 로그인해주세요 💌'; setSignup(false); }
@@ -543,8 +547,8 @@
     const body = type === 'lost'
       ? `${badges}<br><b>${esc(it.name)}</b><div class="desc">${esc(it.description)}</div>
          <div class="meta">📍 ${esc(it.location_guess || '장소 미정')} · ${esc(it.nickname)} · ${fmt(it.created_at)}</div>`
-      : `${badges}<br><b>📍 ${esc(it.location)}</b>
-         <div class="meta">🗓 ${fmt(it.found_date)} 습득 · ${esc(it.nickname)}</div>`;
+      : `${badges}<br><b>${esc(it.name || it.category + ' 습득물')}</b><div class="desc">${esc(it.description)}</div>
+         <div class="meta">📍 ${esc(it.location)} · 🗓 ${fmt(it.found_date)} 습득 · ${esc(it.nickname)}</div>`;
     let btns = '';
     const k = `data-type="${type}" data-id="${it.id}"`;
     if (mine) {
@@ -669,6 +673,7 @@
       const photo_url = await uploadPhoto($('foundPhoto').files[0]);
       const { error } = await sb.from('found_items').insert({
         nickname: nick(), category: $('foundCat').value, photo_url,
+        name: $('foundName').value.trim(), description: $('foundDesc').value.trim(),
         found_date: $('foundDate').value, location: $('foundPlace').value.trim()
       });
       if (error) throw error;
@@ -746,7 +751,7 @@
       .eq('item_type', type).eq('item_id', it.id).eq('other_id', user.id).maybeSingle();
     if (error) throw error;
     if (!chat) {
-      const title = type === 'lost' ? it.name : `${it.category} 습득물 (${it.location})`;
+      const title = type === 'lost' ? it.name : `${it.name || it.category + ' 습득물'} (${it.location})`;
       const res = await sb.from('chats').insert({
         item_type: type, item_id: it.id, owner_id: it.user_id,
         owner_nickname: it.nickname, other_nickname: nick(), item_title: title
