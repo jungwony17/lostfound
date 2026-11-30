@@ -162,7 +162,7 @@
       <form id="authForm">
         <div id="nickWrap" class="hidden">
           <label>닉네임 (실명 대신 써요!)</label>
-          <input id="nickname" maxlength="12" placeholder="예: 복자 " />
+          <input id="nickname" maxlength="12" placeholder="예: 복자" />
         </div>
         <label>학번 (년도 + 학번, 숫자 8자리)</label>
         <input id="sid" type="text" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" required placeholder="예: 20251234" autocomplete="username" />
@@ -302,12 +302,40 @@
       <b id="chatTitle" style="min-width:0"></b>
     </div>
     <div class="card">
-      <div class="notice">🔒 전화번호·집 주소 같은 개인정보는 보내지 마세요. 물건은 선생님이나 교무실 앞에서 전달하는 걸 추천해요!</div>
+      <div class="notice">🔒 전화번호·집 주소 같은 개인정보는 보내지 마세요.</div>
       <div id="msgs"></div>
       <form id="sendForm">
         <input id="msgInput" maxlength="500" placeholder="메시지를 입력하세요" autocomplete="off" required />
         <button type="submit">전송</button>
       </form>
+    </div>
+  </section>
+
+  <!-- 🛠 관리자 -->
+  <section id="screenAdmin" class="hidden">
+    <div class="row" style="margin-bottom:12px">
+      <button class="ghost" data-back="screenProfile">← 내 정보</button>
+      <b>🛠 관리자</b>
+    </div>
+    <div class="card">
+      <h2>🔑 비밀번호 초기화</h2>
+      <div style="font-size:13px;opacity:.7">비밀번호를 잊은 학생에게 임시 비밀번호를 만들어줘요.</div>
+      <form id="admForm">
+        <label>학번 (년도+학번 8자리)</label>
+        <input id="admSid" inputmode="numeric" maxlength="8" pattern="[0-9]{8}" required />
+        <label>임시 비밀번호 (6자 이상)</label>
+        <div class="row">
+          <input id="admPw" minlength="6" required autocomplete="off" />
+          <button type="button" class="ghost" id="admGen">🎲</button>
+        </div>
+        <button class="full mint" type="submit" id="admSubmit">초기화하기</button>
+        <div class="msg" id="admResult" style="color:#3fb399"></div>
+      </form>
+    </div>
+    <div class="card">
+      <h2>🎓 학생 목록</h2>
+      <input id="admQ" placeholder="🔍 학번 또는 닉네임 검색" />
+      <div id="admUsers" style="margin-top:8px"></div>
     </div>
   </section>
 
@@ -342,6 +370,9 @@
     </div>
     <div class="card">
       <h2>🌈 도움말</h2>
+      <div id="adminCard" class="hidden">
+        <button class="full" id="btnAdmin" style="margin-top:0;margin-bottom:10px">🛠 관리자 페이지 열기</button>
+      </div>
       <button class="ghost full" id="btnTutorial" style="margin-top:0">📖 미니 튜토리얼 다시 보기</button>
       <button class="ghost full" id="btnLogout2">로그아웃</button>
     </div>
@@ -393,7 +424,7 @@
     { e: '😭', t: '물건을 잃어버렸다면', d: '"잃어버렸어요" 모드에서 제품명, 설명, 평소 사진, 짐작 가는 장소를 등록하세요. 누가 주웠는지도 바로 볼 수 있어요.' },
     { e: '🤲', t: '물건을 주웠다면', d: '"주웠어요" 모드에서 사진, 물건 이름, 습득 날짜, 장소를 올려주세요. 주인이 금방 찾아갈 거예요.' },
     { e: '🔍', t: '아래 메뉴에서 쉽게 찾기', d: '"찾기" 탭에서 카테고리와 검색어로 원하는 물건만 골라볼 수 있어요. 이름, 장소, 특징 모두 검색돼요.' },
-    { e: '💬', t: '채팅하고 "찾았어요!" 누르기', d: '물건 카드의 "채팅하기"로 대화해요. 개인정보는 보내지 말고, 물건은 선생님 앞에서 전달하세요. 찾았다면 ✅ 버튼을 꼭 눌러주세요!' }
+    { e: '💬', t: '채팅하고 "찾았어요!" 누르기', d: '물건 카드의 "채팅하기"로 대화해요. 개인정보는 보내지 마세요. 찾았다면 ✅ 버튼을 꼭 눌러주세요!' }
   ];
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -402,6 +433,7 @@
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
   let user = null;
+  let isAdmin = false;
   let signupMode = false;
   const cache = { lost: [], found: [] };
   const filters = { search: { type: 'found', q: '', cat: '', res: false } };
@@ -409,8 +441,8 @@
   const chatMap = {};
   let currentChat = null, chatChannel = null, shownMsgIds = new Set();
 
-  const screens = ['screenAuth', 'screenMode', 'screenLost', 'screenFound', 'screenSearch', 'screenChats', 'screenChat', 'screenProfile'];
-  const NAV = { screenMode: 'home', screenLost: 'home', screenFound: 'home', screenSearch: 'search', screenChats: 'chats', screenChat: 'chats', screenProfile: 'profile' };
+  const screens = ['screenAuth', 'screenMode', 'screenLost', 'screenFound', 'screenSearch', 'screenChats', 'screenChat', 'screenProfile', 'screenAdmin'];
+  const NAV = { screenMode: 'home', screenLost: 'home', screenFound: 'home', screenSearch: 'search', screenChats: 'chats', screenChat: 'chats', screenProfile: 'profile', screenAdmin: 'profile' };
   function show(id) {
     screens.forEach(s => $(s).classList.toggle('hidden', s !== id));
     const loggedIn = id !== 'screenAuth';
@@ -495,7 +527,7 @@
       const m = err.message || '';
       msg.textContent = m.includes('Invalid login') ? '학번 또는 비밀번호가 맞지 않아요 🥲'
         : m.includes('already registered') ? '이미 가입된 학번이에요. 로그인해주세요!'
-        : m.includes('not confirmed') ? '아직 승인되지 않은 계정이에요. 선생님께 문의해주세요.'
+        : m.includes('not confirmed') ? '아직 승인되지 않은 계정이에요. 관리자(남정원)께 문의해주세요.'
         : m;
     } finally { $('authSubmit').disabled = false; }
   });
@@ -509,8 +541,9 @@
     user = session?.user ?? null;
     if (user && (!prev || prev.id !== user.id)) {
       setHello(); show('screenMode');
+      setTimeout(checkAdmin, 0);
       try { if (!localStorage.getItem('lf_tut_' + user.id)) openTut(); } catch (e) {}
-    } else if (!user) show('screenAuth');
+    } else if (!user) { isAdmin = false; show('screenAuth'); }
   });
 
   // ---------- 하단 메뉴 / 이동 ----------
@@ -573,6 +606,7 @@
     } else if (!done) {
       btns = `<button data-act="chat" ${k}>💬 채팅하기</button>`;
     }
+    if (isAdmin && !mine) btns += `<button class="ghost" data-act="delete" ${k}>🗑 삭제(관리자)</button>`;
     return `<div class="item ${done ? 'done' : ''}">${img}<div class="info">${body}<div class="btns">${btns}</div></div></div>`;
   }
   function matches(it, f) {
@@ -738,6 +772,67 @@
     } catch (err) {
       toast(/same/i.test(err.message) ? '지금 비밀번호와 다른 비밀번호를 써주세요!' : err.message);
     } finally { btn.disabled = false; }
+  });
+
+  // ---------- 🛠 관리자 ----------
+  async function checkAdmin() {
+    try {
+      const { data, error } = await sb.rpc('is_admin');
+      isAdmin = !error && data === true;
+    } catch (e) { isAdmin = false; }
+    $('adminCard').classList.toggle('hidden', !isAdmin);
+    renderAll();
+  }
+  const sidOf = (email) => (email || '').split('@')[0].replace(new RegExp('^' + EMAIL_PREFIX), '');
+  $('btnAdmin').onclick = () => { if (isAdmin) { show('screenAdmin'); loadAdminUsers(); } };
+
+  async function loadAdminUsers() {
+    const { data, error } = await sb.rpc('admin_list_users', { p_q: $('admQ').value.trim() });
+    if (error) { $('admUsers').innerHTML = ''; return toast(error.message); }
+    $('admUsers').innerHTML = data.length ? data.map(u => `
+      <div class="chatrow" style="cursor:default">
+        <div class="ico">🎓</div>
+        <div class="t"><b>${esc(sidOf(u.email))} · ${esc(u.nickname || '-')}</b><span>가입 ${fmt(u.created_at)}</span></div>
+        <button class="ghost" style="font-size:12px;padding:4px 10px" data-adm="reset" data-sid="${esc(sidOf(u.email))}">🔑</button>
+        <button class="ghost" style="font-size:12px;padding:4px 10px" data-adm="del" data-email="${esc(u.email)}">🚫</button>
+      </div>`).join('') : '<div class="empty">학생이 없어요 🍃</div>';
+  }
+  let admTimer;
+  $('admQ').addEventListener('input', () => { clearTimeout(admTimer); admTimer = setTimeout(loadAdminUsers, 300); });
+
+  $('admUsers').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-adm]'); if (!b) return;
+    if (b.dataset.adm === 'reset') {
+      $('admSid').value = b.dataset.sid; $('admPw').focus();
+      window.scrollTo(0, 0); toast('임시 비밀번호를 정하고 "초기화하기"를 눌러주세요 🔑');
+    } else {
+      if (!confirm(`${sidOf(b.dataset.email)} 학생의 계정을 삭제할까요?\n올린 글과 채팅도 모두 지워져요.`)) return;
+      const { error } = await sb.rpc('admin_delete_user', { p_email: b.dataset.email });
+      if (error) return toast(error.message);
+      toast('계정을 삭제했어요 ✨'); loadAdminUsers();
+    }
+  });
+
+  $('admGen').onclick = () => {
+    const ch = 'abcdefghjkmnpqrstuvwxyz23456789', a = new Uint32Array(8);
+    crypto.getRandomValues(a);
+    $('admPw').value = Array.from(a, n => ch[n % ch.length]).join('');
+  };
+  $('admForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const sid = $('admSid').value.trim(), pw = $('admPw').value;
+    if (!/^\d{8}$/.test(sid)) return toast('학번은 숫자 8자리예요!');
+    if (pw.length < 6) return toast('임시 비밀번호는 6자 이상이어야 해요!');
+    if (!confirm(`${sid} 학생의 비밀번호를 바꿀까요?`)) return;
+    const btn = $('admSubmit'); btn.disabled = true;
+    try {
+      const { error } = await sb.rpc('admin_reset_password', { p_email: studentEmail(sid), p_new_password: pw });
+      if (error) throw error;
+      $('admResult').textContent = `✅ ${sid} 학생의 임시 비밀번호: ${pw}\n학생에게 알려주고, 로그인 후 "내 정보"에서 바꾸게 해주세요!`;
+      $('admResult').style.whiteSpace = 'pre-line';
+      $('admPw').value = '';
+    } catch (err) { toast(err.message); }
+    finally { btn.disabled = false; }
   });
 
   // ---------- 📖 튜토리얼 ----------
