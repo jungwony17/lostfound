@@ -162,10 +162,10 @@
       <form id="authForm">
         <div id="nickWrap" class="hidden">
           <label>닉네임 (실명 대신 써요!)</label>
-          <input id="nickname" maxlength="12" placeholder="예: 복자" />
+          <input id="nickname" maxlength="12" placeholder="예: 복자 " />
         </div>
-        <label>이메일</label>
-        <input id="email" type="email" required placeholder="bokja20269999@g.cnees.kr" autocomplete="email" />
+        <label>학번 (년도 + 학번, 숫자 8자리)</label>
+        <input id="sid" type="text" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" required placeholder="예: 20251234" autocomplete="username" />
         <label>비밀번호 (6자 이상)</label>
         <div class="pw">
           <input id="password" type="password" required minlength="6" autocomplete="current-password" />
@@ -302,7 +302,7 @@
       <b id="chatTitle" style="min-width:0"></b>
     </div>
     <div class="card">
-      <div class="notice">🔒 전화번호, 집 주소 같은 개인정보는 보내지 마세요.</div>
+      <div class="notice">🔒 전화번호·집 주소 같은 개인정보는 보내지 마세요. 물건은 선생님이나 교무실 앞에서 전달하는 걸 추천해요!</div>
       <div id="msgs"></div>
       <form id="sendForm">
         <input id="msgInput" maxlength="500" placeholder="메시지를 입력하세요" autocomplete="off" required />
@@ -316,7 +316,7 @@
     <div class="card">
       <h2>👤 내 프로필</h2>
       <form id="nickForm">
-        <label>이메일</label>
+        <label>학번</label>
         <input id="profEmail" disabled />
         <label>닉네임</label>
         <input id="profNick" maxlength="12" required />
@@ -383,13 +383,17 @@
   // ▲▲▲ Publishable(anon) 키만 넣으세요. Secret 키는 절대 넣으면 안 돼요! ▲▲▲
 
   const BUCKET = 'item-photos';
+  // 학번으로 가입할 때 쓰는 학교 메일 형식: bokja + 학번 @ g.cnees.kr
+  const EMAIL_PREFIX = 'bokja';
+  const EMAIL_DOMAIN = 'g.cnees.kr';
+  const studentEmail = (sid) => `${EMAIL_PREFIX}${sid}@${EMAIL_DOMAIN}`;
   const CATS = ['👛 지갑/카드', '📱 전자기기', '🎒 가방', '👕 옷', '✏️ 학용품', '🥤 텀블러/물병', '🧸 기타'];
   const TUT = [
-    { e: '🐣', t: '복자 분실물센터에 어서 와요!', d: '우리 학교에서 잃어버린 물건과 주운 물건을 함께 찾는 곳이에요. 1분이면 사용법을 알 수 있어요!' },
+    { e: '🏫', t: '복자 분실물센터에 어서 와요!', d: '우리 학교에서 잃어버린 물건과 주운 물건을 함께 찾는 곳이에요. 1분이면 사용법을 알 수 있어요!' },
     { e: '😭', t: '물건을 잃어버렸다면', d: '"잃어버렸어요" 모드에서 제품명, 설명, 평소 사진, 짐작 가는 장소를 등록하세요. 누가 주웠는지도 바로 볼 수 있어요.' },
     { e: '🤲', t: '물건을 주웠다면', d: '"주웠어요" 모드에서 사진, 물건 이름, 습득 날짜, 장소를 올려주세요. 주인이 금방 찾아갈 거예요.' },
     { e: '🔍', t: '아래 메뉴에서 쉽게 찾기', d: '"찾기" 탭에서 카테고리와 검색어로 원하는 물건만 골라볼 수 있어요. 이름, 장소, 특징 모두 검색돼요.' },
-    { e: '💬', t: '채팅하고 "찾았어요!" 누르기', d: '물건 카드의 "채팅하기"로 대화해요. 개인정보는 보내지 마세요. 찾았다면 ✅ 버튼을 꼭 눌러주세요!' }
+    { e: '💬', t: '채팅하고 "찾았어요!" 누르기', d: '물건 카드의 "채팅하기"로 대화해요. 개인정보는 보내지 말고, 물건은 선생님 앞에서 전달하세요. 찾았다면 ✅ 버튼을 꼭 눌러주세요!' }
   ];
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -466,8 +470,14 @@
 
   $('authForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const email = $('email').value.trim(), password = $('password').value;
+    const sid = $('sid').value.trim(), password = $('password').value;
     const msg = $('authMsg'); msg.textContent = '';
+    if (!/^\d{8}$/.test(sid)) {
+      msg.style.color = '#d6456b';
+      msg.textContent = '학번은 년도+학번 숫자 8자리로 써주세요 (예: 20251234)';
+      return;
+    }
+    const email = studentEmail(sid);
     $('authSubmit').disabled = true;
     try {
       if (signupMode) {
@@ -475,14 +485,18 @@
         const nickname = $('nickname').value.trim() || '익명의 복자';
         const { data, error } = await sb.auth.signUp({ email, password, options: { data: { nickname } } });
         if (error) throw error;
-        if (!data.session) { msg.style.color = '#3fb399'; msg.textContent = '가입 완료! 이메일 인증 후 로그인해주세요 💌'; setSignup(false); }
+        if (!data.session) { msg.style.color = '#3fb399'; msg.textContent = '가입됐어요! 이제 로그인해주세요 🎉'; setSignup(false); }
       } else {
         const { error } = await sb.auth.signInWithPassword({ email, password });
         if (error) throw error;
       }
     } catch (err) {
       msg.style.color = '#d6456b';
-      msg.textContent = err.message.includes('Invalid login') ? '이메일 또는 비밀번호가 맞지 않아요 🥲' : err.message;
+      const m = err.message || '';
+      msg.textContent = m.includes('Invalid login') ? '학번 또는 비밀번호가 맞지 않아요 🥲'
+        : m.includes('already registered') ? '이미 가입된 학번이에요. 로그인해주세요!'
+        : m.includes('not confirmed') ? '아직 승인되지 않은 계정이에요. 선생님께 문의해주세요.'
+        : m;
     } finally { $('authSubmit').disabled = false; }
   });
 
@@ -685,7 +699,7 @@
 
   // ---------- 👤 프로필 ----------
   function openProfile() {
-    $('profEmail').value = user.email || '';
+    $('profEmail').value = (user.email || '').split('@')[0].replace(new RegExp('^' + EMAIL_PREFIX), '');
     $('profNick').value = user.user_metadata?.nickname || '';
     ['newPw', 'newPw2'].forEach(i => { $(i).value = ''; $(i).type = 'password'; });
     document.querySelectorAll('#screenProfile .eye').forEach(b => b.textContent = '👁');
