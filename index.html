@@ -91,6 +91,7 @@
   .row { display:flex; gap: 8px; align-items:center; }
   .chk { display:flex; align-items:center; gap: 6px; margin: 10px 0 0; font-size: 13px; }
   .chk input { width: auto; }
+  .contact { background: #fff3d1; border: 2px dashed #f0d58a; border-radius: 16px; padding: 8px 12px; font-size: 13px; text-align: center; margin-bottom: 14px; }
   /* 비밀번호 보기 */
   .pw { position: relative; }
   .pw input { padding-right: 48px; }
@@ -146,6 +147,8 @@
     <button id="btnLogout" class="ghost hidden">로그아웃</button>
   </header>
 
+  <div class="contact" id="contactBar"></div>
+
   <section id="setupWarn" class="card hidden">
     <h2>⚙️ 설정이 필요해요</h2>
     <p><code>index.html</code> 맨 아래 <b>SUPABASE_URL</b> 과 <b>SUPABASE_ANON_KEY</b> 를 내 프로젝트 값으로 바꿔주세요.</p>
@@ -164,7 +167,7 @@
           <label>닉네임 (실명 대신 써요!)</label>
           <input id="nickname" maxlength="12" placeholder="예: 복자" />
         </div>
-        <label>학번 (입학년도 + 1학년 때 학번, 숫자 8자리) </label>
+        <label>학번 (입학년도 + 1학년 학번, 숫자 8자리)</label>
         <input id="sid" type="text" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" required placeholder="예: bokja20251234@g.cnees.kr에서 20251234" autocomplete="username" />
         <label>비밀번호 (6자 이상)</label>
         <div class="pw">
@@ -302,7 +305,7 @@
       <b id="chatTitle" style="min-width:0"></b>
     </div>
     <div class="card">
-      <div class="notice">🔒 전화번호·집 주소 같은 개인정보는 보내지 마세요.</div>
+      <div class="notice">🔒 전화번호, 집 주소 같은 개인정보는 보내지 마세요.</div>
       <div id="msgs"></div>
       <form id="sendForm">
         <input id="msgInput" maxlength="500" placeholder="메시지를 입력하세요" autocomplete="off" required />
@@ -418,18 +421,22 @@
   const EMAIL_PREFIX = 'bokja';
   const EMAIL_DOMAIN = 'g.cnees.kr';
   const studentEmail = (sid) => `${EMAIL_PREFIX}${sid}@${EMAIL_DOMAIN}`;
+  // 문의 안내에 보이는 관리자 이름 (여기만 바꾸면 화면과 튜토리얼에 모두 반영돼요)
+  const CONTACT_NAME = '남정원';
   const CATS = ['👛 지갑/카드', '📱 전자기기', '🎒 가방', '👕 옷', '✏️ 학용품', '🥤 텀블러/물병', '🧸 기타'];
   const TUT = [
     { e: '🏫', t: '복자 분실물센터에 어서 와요!', d: '우리 학교에서 잃어버린 물건과 주운 물건을 함께 찾는 곳이에요. 1분이면 사용법을 알 수 있어요!' },
     { e: '😭', t: '물건을 잃어버렸다면', d: '"잃어버렸어요" 모드에서 제품명, 설명, 평소 사진, 짐작 가는 장소를 등록하세요. 누가 주웠는지도 바로 볼 수 있어요.' },
     { e: '🤲', t: '물건을 주웠다면', d: '"주웠어요" 모드에서 사진, 물건 이름, 습득 날짜, 장소를 올려주세요. 주인이 금방 찾아갈 거예요.' },
     { e: '🔍', t: '아래 메뉴에서 쉽게 찾기', d: '"찾기" 탭에서 카테고리와 검색어로 원하는 물건만 골라볼 수 있어요. 이름, 장소, 특징 모두 검색돼요.' },
-    { e: '💬', t: '채팅하고 "찾았어요!" 누르기', d: '물건 카드의 "채팅하기"로 대화해요. 개인정보는 보내지 마세요. 찾았다면 ✅ 버튼을 꼭 눌러주세요!' }
+    { e: '💬', t: '채팅하고 "찾았어요!" 누르기', d: '물건 카드의 "채팅하기"로 대화해요. 개인정보는 보내지 마세요. 찾았다면 ✅ 버튼을 꼭 눌러주세요!' },
+    { e: '🙋', t: '궁금한 게 있나요?', d: `비밀번호를 잊었거나 문제가 생기면 관리자 ${CONTACT_NAME}에게 웍스로 문의해주세요. 임시 비밀번호를 만들어 드려요!` }
   ];
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
   if (SUPABASE_URL.startsWith('YOUR_')) $('setupWarn').classList.remove('hidden');
+  $('contactBar').textContent = `💌 문의사항은 관리자 ${CONTACT_NAME}에게 웍스로 보내주세요!`;
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
   let user = null;
