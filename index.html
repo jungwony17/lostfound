@@ -91,7 +91,25 @@
   .row { display:flex; gap: 8px; align-items:center; }
   .chk { display:flex; align-items:center; gap: 6px; margin: 10px 0 0; font-size: 13px; }
   .chk input { width: auto; }
-  .contact { background: #fff3d1; border: 2px dashed #f0d58a; border-radius: 16px; padding: 8px 12px; font-size: 13px; text-align: center; margin-bottom: 14px; }
+.contact {
+  background: #fff3d1;
+  border: 2px dashed #f0d58a;
+  border-radius: 16px;
+  padding: 8px 12px;
+  font-size: 15px;
+  text-align: center;
+  margin-bottom: 14px;
+  line-height: 1.5;
+}
+
+.contact-detail {
+  display: block;
+  font-size: 11px;
+  font-weight: normal;
+  margin-top: 5px;
+  line-height: 1.5;
+  opacity: 0.8;
+}
   /* 비밀번호 보기 */
   .pw { position: relative; }
   .pw input { padding-right: 48px; }
@@ -436,8 +454,15 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
   if (SUPABASE_URL.startsWith('YOUR_')) $('setupWarn').classList.remove('hidden');
-  $('contactBar').textContent = `💌 문의사항은 관리자 ${CONTACT_NAME}에게 웍스로 보내주세요! 학교 계정이 로그인된 인터넷(사파리, 크롬 등)에서 회원가입하시고 bokja(입학년도+학번)@g.cnees.kr 계정의 메일에 들어가고, Supabase Auth에서 온 메일에서 confirm email address 누르셔서 인증하시면 됩니다!
-404 오류가 뜨더라도 완료된 것이니 걱정마시고 다시 사이트에 들어가서 로그인하시면 됩니다!`;
+ $('contactBar').innerHTML = `
+  💌 문의사항은 관리자 ${CONTACT_NAME}에게 웍스로 보내주세요!
+  <span class="contact-detail">
+    학교 계정이 로그인된 인터넷(사파리, 크롬 등)에서 회원가입하시고,
+    bokja(입학년도+학번)@g.cnees.kr 계정의 메일에 들어가
+    Supabase Auth에서 온 메일에서 confirm email address를 누르셔서 인증하시면 됩니다.
+    404 오류가 뜨더라도 인증이 완료된 것이니 걱정 마시고 다시 사이트에 들어가 로그인하시면 됩니다!
+  </span>
+`;
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
   let user = null;
